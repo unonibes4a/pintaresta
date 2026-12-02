@@ -1765,8 +1765,8 @@ hacerEditableNumerico._utils = {
         .ui-accordion-item.open {
           border-color: var(--ui-accentaccordion);
           border-radius: 7px;
-          -webkit-box-shadow: 50px 5px 40px -2px #000000c7;
-          box-shadow: 50px 5px 40px -2px #000000c7;
+          -webkit-box-shadow: 50px 5px 40px -2px #00000093;
+          box-shadow: 50px 5px 40px -2px #00000093;
         }
         .ui-accordion-header {
           min-height: 36px;
@@ -3878,171 +3878,284 @@ hacerEditableNumerico._utils = {
     }
   }
 
-  class UISelect extends UIBaseComponent {
-    constructor({ options = [], value = '', onChange } = {}) {
-      super();
-      this.options = this._normalizeOptions(options);
-      this.value = (value !== '' && value !== undefined && value !== null) ? value : (this.options[0]?.value ?? '');
-      this.onChange = onChange;
-      this.isOpen = false;
-      this.disabled = false;
+   class UISelect extends UIBaseComponent {
+  constructor({ options = [], value = '', onChange } = {}) {
+    super();
+    this.options = this._normalizeOptions(options);
+    this.value = (value !== '' && value !== undefined && value !== null) ? value : (this.options[0]?.value ?? '');
+    this.onChange = onChange;
+    this.isOpen = false;
+    this.disabled = false;
+    this.portal = null;
+    this._onWindowReposition = null;
 
-      this.element = document.createElement('div');
-      this.element.className = 'ui-select-wrap';
-      this.element.innerHTML = `
-        <div class="ui-select-trigger header-dropdown" tabindex="0">
-          <div class="ui-select-icon-circle icon-circle"></div>
-          <span class="ui-select-label-text title"></span>
-          <svg class="ui-select-arrow-svg arrow-down" width="10" height="6" viewBox="0 0 10 6">
-            <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
-          </svg>
+    this.element = document.createElement('div');
+    this.element.className = 'ui-select-wrap';
+    this.element.innerHTML = `
+      <div class="ui-select-trigger header-dropdown" tabindex="0">
+        <div class="ui-select-icon-circle icon-circle"></div>
+        <span class="ui-select-label-text title"></span>
+        <svg class="ui-select-arrow-svg arrow-down" width="10" height="6" viewBox="0 0 10 6">
+          <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+        </svg>
+      </div>
+      <div class="dropdown-menu">
+        <div class="ui-select-search-wrap" style="padding: 6px; position: sticky; top: 0; background: inherit; z-index: 2;">
+          <input type="text" class="ui-select-search-input" placeholder="Buscar..." style="width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; font-size: 13px; background-color: #333333; color: #ffffff; border: 1px solid #444444; border-radius: 4px; outline: none;">
         </div>
-        <div class="dropdown-menu">
-          <div class="ui-select-search-wrap" style="padding: 6px; position: sticky; top: 0; background: inherit; z-index: 2;">
-            <input type="text" class="ui-select-search-input" placeholder="Buscar..." style="width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; font-size: 13px; background-color: #333333; color: #ffffff; border: 1px solid #444444; border-radius: 4px; outline: none;">
-          </div>
-          <div class="ui-select-items-wrap" style="overflow-y: auto;"></div>
-        </div>
-      `;
+        <div class="ui-select-items-wrap" style="overflow-y: auto;"></div>
+      </div>
+    `;
 
-      this.trigger = this.element.querySelector('.ui-select-trigger');
-      this.labelText = this.element.querySelector('.ui-select-label-text');
-      this.menu = this.element.querySelector('.dropdown-menu');
-      this.searchInput = this.element.querySelector('.ui-select-search-input');
-      this.itemsWrap = this.element.querySelector('.ui-select-items-wrap');
+    this.trigger = this.element.querySelector('.ui-select-trigger');
+    this.labelText = this.element.querySelector('.ui-select-label-text');
+    this.menu = this.element.querySelector('.dropdown-menu');
+    this.searchWrap = this.element.querySelector('.ui-select-search-wrap');
+    this.searchInput = this.element.querySelector('.ui-select-search-input');
+    this.itemsWrap = this.element.querySelector('.ui-select-items-wrap');
 
-      UIPopupManager.register(this);
-      this.renderItems();
-      this.bindEvents();
+    UIPopupManager.register(this);
+    this.renderItems();
+    this.bindEvents();
+  }
+
+  _normalizeOptions(options) {
+    return Array.isArray(options)
+      ? options.map(o => (typeof o === 'object' && o !== null) ? o : { value: o, label: String(o) })
+      : [];
+  }
+
+  setOptions(options = [], value = undefined) {
+    this.options = this._normalizeOptions(options);
+    if (value !== undefined) {
+      this.value = value;
+    } else if (!this.options.some(o => String(o.value) === String(this.value))) {
+      this.value = this.options[0]?.value ?? '';
+    }
+    this.renderItems(this.searchInput ? this.searchInput.value : '');
+    if (this.isOpen) this._updatePosition();
+    return this;
+  }
+
+  renderItems(filterText = '') {
+    this.itemsWrap.innerHTML = '';
+    const search = filterText.toLowerCase().trim();
+    const filtered = this.options.filter(opt => String(opt.label).toLowerCase().includes(search));
+
+    // Opcional: ocultar buscador si hay pocas opciones (ej. <= 6) para hacerlo más limpio
+    if (this.searchWrap) {
+      this.searchWrap.style.display = this.options.length > 7 ? 'block' : 'none';
     }
 
-    _normalizeOptions(options) {
-      return Array.isArray(options) ? options.map(o => (typeof o === 'object' && o !== null) ? o : { value: o, label: String(o) }) : [];
-    }
-
-    setOptions(options = [], value = undefined) {
-      this.options = this._normalizeOptions(options);
-      if (value !== undefined) {
-        this.value = value;
-      } else if (!this.options.some(o => String(o.value) === String(this.value))) {
-        this.value = this.options[0]?.value ?? '';
-      }
-      this.renderItems(this.searchInput ? this.searchInput.value : '');
-      return this;
-    }
-
-    renderItems(filterText = '') {
-      this.itemsWrap.innerHTML = '';
-      const search = filterText.toLowerCase().trim();
-      const filtered = this.options.filter(opt => String(opt.label).toLowerCase().includes(search));
-
-      this.itemsWrap.style.maxHeight = filtered.length >= 10 ? 'min(480px, 60vh)' : 'none';
-
-      if (filtered.length === 0) {
-        const noResults = document.createElement('div');
-        noResults.className = 'dropdown-item disabled';
-        noResults.style.opacity = '0.5';
-        noResults.style.cursor = 'default';
-        noResults.textContent = 'Sin resultados';
-        this.itemsWrap.appendChild(noResults);
-      } else {
-        filtered.forEach(opt => {
-          const isSelected = String(opt.value) === String(this.value);
-          const itemEl = document.createElement('div');
-          itemEl.className = `dropdown-item ${isSelected ? 'active' : ''}`;
-          itemEl.dataset.value = String(opt.value);
-          itemEl.textContent = opt.label;
-          itemEl.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.setValue(opt.value);
-            this.close();
-            if (this.onChange) this.onChange(this.value, this);
-          });
-          this.itemsWrap.appendChild(itemEl);
-        });
-      }
-
-      const currentOpt = this.options.find(o => String(o.value) === String(this.value));
-      this.labelText.textContent = currentOpt ? currentOpt.label : (this.options[0]?.label ?? '');
-    }
-
-    toggle() {
-      if (this.disabled) return;
-      this.isOpen ? this.close() : this.open();
-    }
-
-    open() {
-      if (this.disabled || this.isOpen) return;
-      UIPopupManager.closeOthers(this);
-      this.isOpen = true;
-      this.element.classList.add('is-open');
-
-      setTimeout(() => {
-        if (!this.isOpen || this.isDestroyed) return;
-        this.searchInput.focus();
-        const active = this.itemsWrap.querySelector('.dropdown-item.active');
-        if (active) active.scrollIntoView({ block: 'nearest' });
-      }, 50);
-    }
-
-    close() {
-      if (!this.isOpen) return;
-      this.isOpen = false;
-      this.element.classList.remove('is-open');
-      this.searchInput.value = '';
-      this.renderItems();
-    }
-
-    bindEvents() {
-      this._listen(this.trigger, 'click', (e) => {
-        e.stopPropagation();
-        this.toggle();
-      });
-      this._listen(this.searchInput, 'click', (e) => e.stopPropagation());
-      this._listen(this.searchInput, 'input', (e) => this.renderItems(e.target.value));
-      this._listen(this.searchInput, 'keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          const firstItem = this.itemsWrap.querySelector('.dropdown-item:not(.disabled)');
-          if (firstItem) firstItem.click();
-        } else if (e.key === 'Escape') {
+    if (filtered.length === 0) {
+      const noResults = document.createElement('div');
+      noResults.className = 'dropdown-item disabled';
+      noResults.style.opacity = '0.5';
+      noResults.style.cursor = 'default';
+      noResults.textContent = 'Sin resultados';
+      this.itemsWrap.appendChild(noResults);
+    } else {
+      filtered.forEach(opt => {
+        const isSelected = String(opt.value) === String(this.value);
+        const itemEl = document.createElement('div');
+        itemEl.className = `dropdown-item ${isSelected ? 'active' : ''}`;
+        itemEl.dataset.value = String(opt.value);
+        itemEl.textContent = opt.label;
+        itemEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.setValue(opt.value);
           this.close();
-        }
-      });
-      this._listen(document, 'click', (e) => {
-        if (this.element && !this.element.contains(e.target)) this.close();
-      });
-      this._listen(document, 'keydown', (e) => {
-        if (e.key === 'Escape' && this.isOpen) this.close();
+          if (this.onChange) this.onChange(this.value, this);
+        });
+        this.itemsWrap.appendChild(itemEl);
       });
     }
 
-    getValue() { return this.value; }
+    const currentOpt = this.options.find(o => String(o.value) === String(this.value));
+    this.labelText.textContent = currentOpt ? currentOpt.label : (this.options[0]?.label ?? '');
+  }
 
-    setValue(v) {
-      this.value = v;
-      const currentOpt = this.options.find(o => String(o.value) === String(this.value));
-      if (currentOpt) this.labelText.textContent = currentOpt.label;
+  _createPortal() {
+    if (this.portal) return;
+    this.portal = document.createElement('div');
+    // Conserva ui-select-wrap e is-open para no romper tus reglas CSS
+    this.portal.className = 'ui-select-wrap ui-select-portal is-open';
+    this.portal.style.cssText = [
+      'position: fixed',
+      'z-index: 99999',
+      'margin: 0',
+      'padding: 0',
+      'border: none',
+      'background: transparent',
+      'box-shadow: none',
+      'overflow: visible',
+      'height: 0',
+      'min-height: 0',
+      'max-height: none'
+    ].join(';');
+  }
 
-      const items = this.itemsWrap.querySelectorAll('.dropdown-item[data-value]');
-      items.forEach(el => {
-        el.classList.toggle('active', el.dataset.value === String(this.value));
-      });
-      return this;
+  _updatePosition() {
+    if (!this.isOpen || !this.portal || !this.trigger) return;
+    const rect = this.trigger.getBoundingClientRect();
+
+    if (rect.width === 0 && rect.height === 0) {
+      this.close();
+      return;
     }
 
-    setDisabled(v) {
-      this.disabled = !!v;
-      this.element.classList.toggle('disabled', this.disabled);
-      if (this.disabled) this.close();
-      return this;
-    }
+    this.portal.style.left = `${rect.left}px`;
+    this.portal.style.width = `${rect.width}px`;
 
-    destroy() {
-      UIPopupManager.unregister(this);
-      super.destroy();
+    this.menu.style.position = 'absolute';
+    this.menu.style.left = '0';
+    this.menu.style.right = '0';
+    this.menu.style.width = '100%';
+    this.menu.style.margin = '0';
+    this.menu.style.boxSizing = 'border-box';
+
+    // Medir altura real disponible
+    this.itemsWrap.style.maxHeight = '480px';
+    const naturalHeight = Math.min(480, this.menu.scrollHeight || 260);
+    const spaceBelow = window.innerHeight - rect.bottom - 10;
+    const spaceAbove = rect.top - 10;
+    const searchH = (this.searchWrap && this.searchWrap.style.display !== 'none') ? 44 : 8;
+
+    if (spaceBelow >= naturalHeight || spaceBelow >= spaceAbove) {
+      this.portal.style.top = `${rect.bottom + 4}px`;
+      this.menu.style.top = '0';
+      this.menu.style.bottom = 'auto';
+      this.itemsWrap.style.maxHeight = `${Math.max(120, Math.min(480, spaceBelow - searchH))}px`;
+    } else {
+      this.portal.style.top = `${rect.top - 4}px`;
+      this.menu.style.top = 'auto';
+      this.menu.style.bottom = '0';
+      this.itemsWrap.style.maxHeight = `${Math.max(120, Math.min(480, spaceAbove - searchH))}px`;
     }
   }
+
+  toggle() {
+    if (this.disabled) return;
+    this.isOpen ? this.close() : this.open();
+  }
+
+  open() {
+    if (this.disabled || this.isOpen) return;
+    UIPopupManager.closeOthers(this);
+    this.isOpen = true;
+    this.element.classList.add('is-open');
+
+    // Sacar el menú del panel y montarlo en document.body
+    this._createPortal();
+    this.portal.appendChild(this.menu);
+    document.body.appendChild(this.portal);
+
+    this._updatePosition();
+    requestAnimationFrame(() => {
+      if (this.isOpen && !this.isDestroyed) this._updatePosition();
+    });
+
+    this._onWindowReposition = () => this._updatePosition();
+    window.addEventListener('scroll', this._onWindowReposition, true);
+    window.addEventListener('resize', this._onWindowReposition);
+
+    setTimeout(() => {
+      if (!this.isOpen || this.isDestroyed) return;
+      if (this.searchWrap && this.searchWrap.style.display !== 'none') {
+        this.searchInput.focus({ preventScroll: true });
+      }
+      const active = this.itemsWrap.querySelector('.dropdown-item.active');
+      if (active) active.scrollIntoView({ block: 'nearest' });
+    }, 50);
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.element.classList.remove('is-open');
+
+    if (this._onWindowReposition) {
+      window.removeEventListener('scroll', this._onWindowReposition, true);
+      window.removeEventListener('resize', this._onWindowReposition);
+      this._onWindowReposition = null;
+    }
+
+    if (this.portal && this.portal.parentNode) {
+      this.portal.parentNode.removeChild(this.portal);
+    }
+
+    if (this.element && this.menu && this.menu.parentNode !== this.element) {
+      this.menu.style.position = '';
+      this.menu.style.left = '';
+      this.menu.style.right = '';
+      this.menu.style.top = '';
+      this.menu.style.bottom = '';
+      this.menu.style.width = '';
+      this.menu.style.margin = '';
+      this.menu.style.boxSizing = '';
+      this.element.appendChild(this.menu);
+    }
+
+    this.searchInput.value = '';
+    this.renderItems();
+  }
+
+  bindEvents() {
+    this._listen(this.trigger, 'click', (e) => {
+      e.stopPropagation();
+      this.toggle();
+    });
+    this._listen(this.searchInput, 'click', (e) => e.stopPropagation());
+    this._listen(this.searchInput, 'input', (e) => {
+      this.renderItems(e.target.value);
+      if (this.isOpen) this._updatePosition();
+    });
+    this._listen(this.searchInput, 'keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const firstItem = this.itemsWrap.querySelector('.dropdown-item:not(.disabled)');
+        if (firstItem) firstItem.click();
+      } else if (e.key === 'Escape') {
+        this.close();
+      }
+    });
+    this._listen(document, 'click', (e) => {
+      const insideEl = this.element && this.element.contains(e.target);
+      const insideMenu = this.menu && this.menu.contains(e.target);
+      if (!insideEl && !insideMenu) this.close();
+    });
+    this._listen(document, 'keydown', (e) => {
+      if (e.key === 'Escape' && this.isOpen) this.close();
+    });
+  }
+
+  getValue() { return this.value; }
+
+  setValue(v) {
+    this.value = v;
+    const currentOpt = this.options.find(o => String(o.value) === String(this.value));
+    if (currentOpt) this.labelText.textContent = currentOpt.label;
+
+    const items = this.itemsWrap.querySelectorAll('.dropdown-item[data-value]');
+    items.forEach(el => {
+      el.classList.toggle('active', el.dataset.value === String(this.value));
+    });
+    return this;
+  }
+
+  setDisabled(v) {
+    this.disabled = !!v;
+    this.element.classList.toggle('disabled', this.disabled);
+    if (this.disabled) this.close();
+    return this;
+  }
+
+  destroy() {
+    this.close();
+    UIPopupManager.unregister(this);
+    super.destroy();
+  }
+}
 
   class UISegmented extends UIBaseComponent {
     constructor({ items = [], activeIndex = 0, onChange } = {}) {
