@@ -8471,3 +8471,137 @@ class InputGioText {
         if (notificar && this.onChange) this.onChange(this.checked, this);
       }
     }
+
+      class FloatingNotification {
+            constructor({
+                text = '',
+                duration = 3000,
+                ledSize = 4,
+                ledColor = '#4daafc',
+                onShow = () => {},
+                onClose = () => {},
+                onClick = () => {}
+            } = {}) {
+                this.text = text;
+                this.duration = duration;
+                this.ledSize = ledSize;
+                this.ledColor = ledColor;
+                this.onShow = onShow;
+                this.onClose = onClose;
+                this.onClick = onClick;
+
+                this._injectStyles();
+                this.container = this._getContainer();
+                this._render();
+            }
+
+            _injectStyles() {
+                if (document.getElementById('floating-notification-styles')) return;
+
+                const style = document.createElement('style');
+                style.id = 'floating-notification-styles';
+                style.textContent = `
+                    #floating-notification-container {
+                        position: fixed;
+                        bottom: 20px;
+                        right: 20px;
+                        display: flex;
+                        flex-direction: column-reverse;
+                        gap: 10px;
+                        z-index: 999999;
+                        pointer-events: none;
+                    }
+                    .floating-notification-item {
+                        position: relative;
+                        background-color: #333333;
+                        color: #9e9e9e;
+                        border: 1px solid rgba(45, 45, 45, 0.5);
+                        border-radius: 13px;
+                        padding: 14px 26px 14px 20px;
+                        font-family: Arial, sans-serif;
+                        font-size: 14px;
+                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+                        cursor: pointer;
+                        pointer-events: auto;
+                        opacity: 0;
+                        transform: translateY(40px);
+                        transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+                    }
+                    .floating-notification-led {
+                        position: absolute;
+                        top: 9px;
+                        right: 9px;
+                        border-radius: 50%;
+                        pointer-events: none;
+                        background: var(--textoledBrillo);
+                        -webkit-box-shadow: 0px 1px 57px 13px var(--textoledBrillo);
+                        box-shadow: 0px 1px 57px 13px var(--textoledBrillo);
+                    }
+                    .floating-notification-item.show {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                    .floating-notification-item.hide {
+                        opacity: 0;
+                        transform: translateY(-30px);
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+
+            _getContainer() {
+                let container = document.getElementById('floating-notification-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'floating-notification-container';
+                    document.body.appendChild(container);
+                }
+                return container;
+            }
+
+            _render() {
+                this.element = document.createElement('div');
+                this.element.className = 'floating-notification-item';
+                this.element.textContent = this.text;
+
+                const led = document.createElement('span');
+                led.className = 'floating-notification-led';
+                led.style.setProperty('--textoledBrillo', this.ledColor);
+                led.style.width = `${this.ledSize}px`;
+                led.style.height = `${this.ledSize}px`;
+                
+                this.element.appendChild(led);
+
+                this.element.addEventListener('click', () => {
+                    this.onClick(this);
+                    this.close();
+                });
+
+                this.container.appendChild(this.element);
+
+                requestAnimationFrame(() => {
+                    this.element.classList.add('show');
+                    this.onShow(this);
+                });
+
+                this.timer = setTimeout(() => {
+                    this.close();
+                }, this.duration);
+            }
+
+            close() {
+                if (!this.element) return;
+                clearTimeout(this.timer);
+
+                this.element.classList.remove('show');
+                this.element.classList.add('hide');
+
+                setTimeout(() => {
+                    if (this.element && this.element.parentElement) {
+                        this.element.remove();
+                        this.onClose(this);
+                    }
+                }, 400);
+            }
+        }
+
