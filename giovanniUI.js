@@ -1180,10 +1180,10 @@ class GiovanniColorPicker {
         return GiovanniToggleAcordion._helpers;
     }
 
-    constructor(title, parentElement = null, widthPercent = null, maxHeight = 700, resetDuration = 1.7) {
+    constructor(title, parentElement = null, widthPercent = null, maxHeight = 700, resetDuration = 4 ,isOpen=false) {
         GiovanniToggleAcordion._injectCSS();
 
-        this.isOpen = true;
+        this.isOpen = isOpen;
         this.widthPercent = widthPercent;
         this.maxHeight = maxHeight;
         this.resetDuration = resetDuration;
@@ -1943,43 +1943,7 @@ class GiovanniColorPicker {
     }
 }
 
-class GiovanniWrapperAcordion extends GiovanniToggleAcordion {
-    constructor(target, options = {}) {
-        const el = typeof target === 'string' ? document.querySelector(target) : target;
-        if (!el || !(el instanceof HTMLElement)) {
-            throw new Error('GiovanniWrapperAcordion: elemento no encontrado.');
-        }
-
-        const opts = typeof options === 'string' ? { title: options } : (options || {});
-        const title = opts.title || el.getAttribute('data-title') || el.title || (el.id ? el.id : 'Acordeón');
-        const maxHeight = opts.maxHeight !== undefined ? opts.maxHeight : 700;
-        const resetDuration = opts.resetDuration !== undefined ? opts.resetDuration : 2.4;
-
-        const parent = el.parentNode;
-        const nextSibling = el.nextSibling;
-
-        super(title, null, null, maxHeight, resetDuration);
-
-        this.originalElement = el;
-
-        if (opts.embedDiv) {
-            this.body.appendChild(el);
-        } else {
-            while (el.firstChild) {
-                this.body.appendChild(el.firstChild);
-            }
-        }
-
-        if (parent) {
-            parent.insertBefore(this.element, nextSibling);
-            if (!opts.embedDiv) el.remove();
-            this._saveInitialPosition(parent);
-            this._applyFit(parent);
-        }
-
-        setTimeout(() => this._updateHeight(this.isOpen), 60);
-    }
-}
+ 
 
 function agregarClaseAElementos(nombreClase) {
     const elementos = document.querySelectorAll('aside, main, div, footer');
@@ -3459,7 +3423,7 @@ class Giovanni {
 
         const lbl = document.createElement('span');
         lbl.className = 'gio-field-label';
-        lbl.textContent = label || 'Control';
+        lbl.textContent = label || ' ';
 
         const grip = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         grip.setAttribute('viewBox', '0 0 24 24');
@@ -5853,9 +5817,8 @@ class Giovanni {
         card.appendChild(header);
         card.appendChild(trackWrap);
         card.appendChild(cajon);
-
         updateVisuals(curVal);
-        return this._wrapWithLabel('Ajuste Numérico', card);
+        return this._wrapWithLabel('', card);
     }
 
      createButtonRectangular({
