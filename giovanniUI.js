@@ -1019,7 +1019,7 @@ class GiovanniColorPicker {
                 color: #4daafcc9;
                 font-size: 13px;
                 font-weight: 600;
-                pointer-events: none;
+                cursor: pointer;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
@@ -1027,7 +1027,6 @@ class GiovanniColorPicker {
                 min-width: 0;
                 padding-right: 10px;
             }
-
             .gio-acc-header-tools {
                 display: flex;
                 align-items: center;
@@ -1212,6 +1211,14 @@ class GiovanniColorPicker {
         this.titleSpan = document.createElement('span');
         this.titleSpan.className = 'gio-acc-title';
         this.titleSpan.textContent = title;
+        this.titleSpan.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (this._justDragged || this._isResetting) {
+                this._justDragged = false;
+                return;
+            }
+            this.toggle();
+        });
 
         const tools = document.createElement('div');
         tools.className = 'gio-acc-header-tools';
@@ -5631,7 +5638,8 @@ class Giovanni {
         let curMin = Number(min);
         let curMax = Number(max);
         let curStep = Number(step);
-        let curVal = Math.max(curMin, Math.min(curMax, Number(value)));
+        const defaultVal = Math.max(curMin, Math.min(curMax, Number(value)));
+        let curVal = defaultVal;
         let badgeEditable = null;
 
         const card = document.createElement('div');
@@ -5652,11 +5660,30 @@ class Giovanni {
         badge.textContent = curVal;
         badge.style.cssText = "font-size: 11px; font-family: monospace; color: var(--textoActivo); background: var(--backg3); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--borde);";
 
+        const btnReset = document.createElement('button');
+        btnReset.type = 'button';
+        btnReset.title = `Restaurar (${defaultVal})`;
+        btnReset.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="pointer-events:none;">${GiovanniIconDB.reset}</svg>`;
+        btnReset.style.cssText = "width: 22px; height: 22px; border: 1px solid var(--borde); background: var(--backg3); color: var(--textodisable); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 4px; padding: 0; transition: all 0.2s;";
+
+        btnReset.addEventListener('mouseenter', () => {
+            btnReset.style.color = 'var(--textoActvioBlue)';
+            btnReset.style.borderColor = 'var(--textoActvioBlue)';
+            btnReset.style.transform = 'rotate(-90deg)';
+        });
+        btnReset.addEventListener('mouseleave', () => {
+            btnReset.style.color = 'var(--textodisable)';
+            btnReset.style.borderColor = 'var(--borde)';
+            btnReset.style.transform = 'rotate(0deg)';
+        });
+
         const btnCajon = document.createElement('button');
+        btnCajon.type = 'button';
         btnCajon.innerHTML = `<svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="1 1 5 5 9 1"></polyline></svg>`;
         btnCajon.style.cssText = "width: 22px; height: 22px; border: 1px solid transparent; background: transparent; color: var(--textodisable); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.2s;";
 
         rightTools.appendChild(badge);
+        rightTools.appendChild(btnReset);
         rightTools.appendChild(btnCajon);
         header.appendChild(title);
         header.appendChild(rightTools);
@@ -5794,6 +5821,20 @@ class Giovanni {
                 updateVisuals(Math.max(curMin, Math.min(curMax, v)));
                 if (onChange) onChange(curVal);
             }
+        });
+
+        btnReset.addEventListener('click', (e) => {
+            e.stopPropagation();
+            curMin = Number(min);
+            curMax = Number(max);
+            curStep = Number(step);
+            inpMin.inp.value = curMin;
+            inpMax.inp.value = curMax;
+            inpStep.inp.value = curStep;
+            syncBounds();
+            updateVisuals(defaultVal);
+            inpExact.inp.value = curVal;
+            if (onChange) onChange(curVal);
         });
 
         badgeEditable = Giovanni.hacerEditableNumerico(badge, {
