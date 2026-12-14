@@ -1558,33 +1558,128 @@ class GiovanniColorPicker {
         if (!this._originParent || this._isResetting) return;
 
         this._isResetting = true;
-        this._isExpandedToParent = false;
+
+        if (this._isExpandedToParent) {
+            this._isExpandedToParent = false;
+            this.btnExpandParent.title = 'Ajustar al contenedor';
+            this.btnExpandParent.innerHTML = `
+                <svg viewBox="0 0 24 24">
+                    <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+                </svg>
+            `;
+        }
+
         const firstRect = this.element.getBoundingClientRect();
 
+        // 1. Mantenerlo en document.body (position: fixed) para que sea visible sobre toda la pantalla
         this.element.classList.remove('is-dragging', 'gio-is-floating');
-        this.element.style.position = '';
-        this.element.style.left = '';
-        this.element.style.top = '';
-        this.element.style.maxWidth = '';
-        this.element.style.pointerEvents = '';
+        this.element.classList.add('is-animating-reset');
+        this.element.style.transition = 'none';
+        this.element.style.transform = '';
+        this.element.style.position = 'fixed';
+        this.element.style.left = `${firstRect.left}px`;
+        this.element.style.top = `${firstRect.top}px`;
+        this.element.style.right = '';
+        this.element.style.bottom = '';
+        this.element.style.margin = '0';
+        this.element.style.width = `${firstRect.width}px`;
+        this.element.style.maxWidth = `${firstRect.width}px`;
+
+        if (this.element.parentNode !== document.body) {
+            document.body.appendChild(this.element);
+        }
+
+        // 2. Placeholder temporal en el parent original para medir destino exacto sin meter el acordeón aún
+        const targetPh = document.createElement('div');
+        targetPh.style.boxSizing = 'border-box';
+        targetPh.style.visibility = 'hidden';
+        targetPh.style.pointerEvents = 'none';
+        targetPh.style.marginBottom = '12px';
+        targetPh.style.flexShrink = '0';
+        targetPh.style.width = (typeof this.widthPercent === 'number' && this.widthPercent > 0 && this.widthPercent < 100)
+            ? `${this.widthPercent}%`
+            : '100%';
+        targetPh.style.height = `${firstRect.height}px`;
 
         if (this._originNextSibling && this._originNextSibling.parentNode === this._originParent) {
-            this._originParent.insertBefore(this.element, this._originNextSibling);
+            this._originParent.insertBefore(targetPh, this._originNextSibling);
         } else {
-            this._originParent.appendChild(this.element);
+            this._originParent.appendChild(targetPh);
         }
 
-        this._isResetting = false;
-        this._applyFit(this._originParent);
-        this._isResetting = true;
+        const rawTargetRect = targetPh.getBoundingClientRect();
+        const viewportW = document.documentElement.clientWidth || window.innerWidth;
+        const maxAllowed = Math.max(0, Math.floor(viewportW - (this.screenMargin ?? 8) - Math.max(0, rawTargetRect.left)));
+        const targetW = Math.min(rawTargetRect.width, maxAllowed);
 
-        if (this.isOpen) {
-            this._updateHeight(true);
+        const durationSec = Number(this.resetDuration) > 0 ? Number(this.resetDuration) : 0.28;
+        let done = false;
+        let fallbackTimer = null;
+
+        // 3. Al llegar a su posición, recién se inserta en el parent original
+        const finishReset = (e) => {
+            if (e && e.type === 'transitionend' && e.target !== this.element) return;
+            if (done) return;
+            done = true;
+            clearTimeout(fallbackTimer);
+            this.element.removeEventListener('transitionend', finishReset);
+
+            if (targetPh.parentNode === this._originParent) {
+                this._originParent.insertBefore(this.element, targetPh);
+                targetPh.remove();
+            } else if (this._originNextSibling && this._originNextSibling.parentNode === this._originParent) {
+                this._originParent.insertBefore(this.element, this._originNextSibling);
+            } else {
+                this._originParent.appendChild(this.element);
+            }
+
+            this.element.classList.remove('is-animating-reset', 'is-dragging', 'gio-is-floating');
+            this.element.style.transition = '';
+            this.element.style.transform = '';
+            this.element.style.transformOrigin = '';
+            this.element.style.position = '';
+            this.element.style.left = '';
+            this.element.style.top = '';
+            this.element.style.right = '';
+            this.element.style.bottom = '';
+            this.element.style.margin = '';
+            this.element.style.width = '';
+            this.element.style.maxWidth = '';
+            this.element.style.pointerEvents = '';
+
+            this._isResetting = false;
+            this._applyFit(this._originParent);
+
+            if (this.isOpen) {
+                this._updateHeight(true);
+            }
+        };
+
+        const noMove =
+            Math.abs(rawTargetRect.left - firstRect.left) < 1 &&
+            Math.abs(rawTargetRect.top - firstRect.top) < 1 &&
+            Math.abs(targetW - firstRect.width) < 1;
+
+        if (noMove) {
+            finishReset();
+            return;
         }
 
-        this._animateFromRect(firstRect, this.resetDuration);
+        // Forzar reflow antes de iniciar la transición
+        this.element.getBoundingClientRect();
+
+        requestAnimationFrame(() => {
+            const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+            this.element.style.transition = `left ${durationSec}s ${ease}, top ${durationSec}s ${ease}, width ${durationSec}s ${ease}, max-width ${durationSec}s ${ease}`;
+            this.element.style.left = `${rawTargetRect.left}px`;
+            this.element.style.top = `${rawTargetRect.top}px`;
+            this.element.style.width = `${targetW}px`;
+            this.element.style.maxWidth = `${targetW}px`;
+
+            this.element.addEventListener('transitionend', finishReset);
+            fallbackTimer = setTimeout(finishReset, Math.ceil(durationSec * 1000) + 100);
+        });
     }
-
     _setupResizeObserver() {
         this._ro = new ResizeObserver(() => {
             if (this.isOpen) this._updateHeight(true);
