@@ -184,7 +184,7 @@ class GiovanniColorPicker {
             }
             .vcp-btn-tool:hover {
                 background: #333333;
-                color: #ffffff;
+                color: #9d9d9d;
                 border-color: #555555;
             }
             .vcp-btn-tool.active {
@@ -571,7 +571,7 @@ class GiovanniColorPicker {
         ctx.beginPath();
         ctx.moveTo(hx1, hy1);
         ctx.lineTo(hx2, hy2);
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = '#9d9d9d';
         ctx.lineWidth = 3;
         ctx.stroke();
         ctx.strokeStyle = '#000000';
@@ -596,7 +596,7 @@ class GiovanniColorPicker {
         const pureRGB = this.hsvToRgb(this.h, 1, 1);
         const pureHex = this.rgbToHex(pureRGB.r, pureRGB.g, pureRGB.b);
         const gradBase = ctx.createLinearGradient(ptWhite.x, ptWhite.y, ptColor.x, ptColor.y);
-        gradBase.addColorStop(0, '#ffffff');
+        gradBase.addColorStop(0, '#9d9d9d');
         gradBase.addColorStop(1, pureHex);
         ctx.fillStyle = gradBase;
         ctx.fillRect(0, 0, w, h);
@@ -625,7 +625,7 @@ class GiovanniColorPicker {
 
         ctx.beginPath();
         ctx.arc(targetX, targetY, 5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = '#9d9d9d';
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -648,7 +648,7 @@ class GiovanniColorPicker {
         ctx.fillRect(0, 0, w, h);
 
         const gradWhite = ctx.createLinearGradient(0, 0, w, 0);
-        gradWhite.addColorStop(0, '#ffffff');
+        gradWhite.addColorStop(0, '#9d9d9d');
         gradWhite.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = gradWhite;
         ctx.fillRect(0, 0, w, h);
@@ -664,7 +664,7 @@ class GiovanniColorPicker {
 
         ctx.beginPath();
         ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = '#9d9d9d';
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -692,7 +692,7 @@ class GiovanniColorPicker {
         ctx.fillRect(0, 0, w, h);
 
         const barY = ((360 - this.h) / 360) * h;
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#9d9d9d';
         ctx.fillRect(0, barY - 2, w, 4);
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1;
@@ -960,16 +960,24 @@ class GiovanniColorPicker {
             .gio-acc-item {
                 position: relative;
                 background: var(--bg);
-                border-radius: 13px;
+                border-radius:14px;
                 display: flex;
                 flex-direction: column;
                 box-sizing: border-box;
                 margin-bottom: 12px;
+                -webkit-box-shadow: none;
+                box-shadow: none;
                 transition: border-color 0.3s, box-shadow 0.2s;
                 overflow: hidden;
                 min-width: 0;
                 flex-shrink: 0;
                 width: 100%;
+            }
+                .gio-acc-item.open {
+                -webkit-box-shadow: 50px 8px 50px 14px rgba(0,0,0,0.66);
+                box-shadow: 50px 8px 50px 14px rgba(0,0,0,0.66);
+        border-radius: 0 32px 36px 0;
+ 
             }
 
             .gio-acc-item.gio-is-floating {
@@ -978,6 +986,7 @@ class GiovanniColorPicker {
                 margin: 0 !important;
                 max-width: calc(100vw - 20px);
             }
+                
 
             .gio-acc-item.is-dragging {
                 position: fixed !important;
@@ -1013,6 +1022,7 @@ class GiovanniColorPicker {
                 width: 100%;
                 min-width: 0;
             }
+                
             .gio-acc-header:active { cursor: grabbing; }
 
             .gio-acc-title {
@@ -1300,10 +1310,11 @@ class GiovanniColorPicker {
             }, 0);
         }
 
-        setTimeout(() => {
+       setTimeout(() => {
             if (!this._fixedWidth) {
                 this._fixedWidth = parseFloat(this.element.style.width) || this.element.offsetWidth;
             }
+            this.element.classList.toggle('open', this.isOpen);
             this._updateHeight(this.isOpen);
         }, 50);
     }
@@ -2488,7 +2499,7 @@ class Giovanni {
                 flex-shrink: 0;
             }
             .inputGio-num-label.inputGio-num-scrub { cursor: ew-resize; }
-            .inputGio-num-label.inputGio-num-scrub:hover { color: #ffffff; }
+            .inputGio-num-label.inputGio-num-scrub:hover { color: #9d9d9d; }
             .inputGio-num-wrap {
                 box-sizing: border-box;
                 display: inline-flex;
@@ -2556,7 +2567,7 @@ class Giovanni {
                 background: rgba(255, 255, 255, 0.14); /* o transparent si no quieres ningún fondo */
                 color: inherit;
             }
-            .inputGio-num-val[contenteditable="true"] { color: #ffffff; }
+            .inputGio-num-val[contenteditable="true"] { color: #9d9d9d; }
             .inputGio-num-unit { font-size: 11px; color: #A6A0A0; opacity: 0.7; user-select: none; }
             .inputGio-num-icon {
                 display: inline-flex;
@@ -3037,7 +3048,7 @@ class Giovanni {
                     .inputGio-inline-num[data-editing="true"] {
                         border-color: #4daafc;
                         background-color: #181818;
-                        color: #ffffff;
+                        color: #9d9d9d;
                         cursor: text;
                     }
                 `;
@@ -4689,8 +4700,8 @@ class Giovanni {
                     display: none;
                     width: 8px;
                     height: 4.5px;
-                    border-left: 2px solid #ffffff;
-                    border-bottom: 2px solid #ffffff;
+                    border-left: 2px solid #9d9d9d;
+                    border-bottom: 2px solid #9d9d9d;
                     transform: rotate(-45deg) translate(0.5px, -0.5px);
                     box-sizing: border-box;
                 }
@@ -4937,7 +4948,7 @@ class Giovanni {
               opacity: 1;
               transform: translateX(0) rotate(0deg) scale(1);
               border-color: transparent;
-              background: radial-gradient(circle, #ffffff 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
+              background: radial-gradient(circle, #9d9d9d 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
               box-shadow: 0 0 calc(20px * var(--checboxAnimado-sombra)) var(--checboxAnimado-nucleo), 0 0 calc(50px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.9), 0 0 calc(110px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.55);
               transition: opacity calc(var(--checboxAnimado-tiempo) * 0.35) ease-out, transform var(--checboxAnimado-tiempo) cubic-bezier(0.22, 1, 0.36, 1), background calc(var(--checboxAnimado-tiempo) * 0.75) ease-in, box-shadow calc(var(--checboxAnimado-tiempo) * 0.85) ease-in, border-color var(--checboxAnimado-tiempo) ease;
             }
@@ -4972,7 +4983,7 @@ class Giovanni {
             }
             .checboxAnimado-input:checked + .checboxAnimado-wrap .checboxAnimado-nucleo-2 {
               border-color: transparent;
-              background: radial-gradient(circle, #ffffff 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
+              background: radial-gradient(circle, #9d9d9d 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
               animation: checboxAnimado-espiralCentro var(--checboxAnimado-tiempo) cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
             }
             @keyframes checboxAnimado-espiralCentro {
@@ -5023,7 +5034,7 @@ class Giovanni {
               opacity: 1;
               transform: translateX(0) rotate(0deg) scale(1);
               border-color: transparent;
-              background: radial-gradient(circle, #ffffff 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
+              background: radial-gradient(circle, #9d9d9d 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
               box-shadow: 0 0 calc(20px * var(--checboxAnimado-sombra)) var(--checboxAnimado-nucleo), 0 0 calc(50px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.92), 0 0 calc(110px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.55);
               transition: opacity calc(var(--checboxAnimado-tiempo) * 0.35) ease-out, transform var(--checboxAnimado-tiempo) cubic-bezier(0.22, 1, 0.36, 1), background calc(var(--checboxAnimado-tiempo) * 0.75) ease-in, box-shadow calc(var(--checboxAnimado-tiempo) * 0.85) ease-in;
             }
@@ -5061,7 +5072,7 @@ class Giovanni {
               opacity: 1;
               transform: translate(0, 0) rotate(0deg) scale(1);
               border-color: transparent;
-              background: radial-gradient(circle, #ffffff 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
+              background: radial-gradient(circle, #9d9d9d 0%, var(--checboxAnimado-nucleo) 68%, var(--checboxAnimado-nucleo-borde) 100%);
               box-shadow: 0 0 calc(20px * var(--checboxAnimado-sombra)) var(--checboxAnimado-nucleo), 0 0 calc(50px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.92), 0 0 calc(110px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.55);
               transition: opacity calc(var(--checboxAnimado-tiempo) * 0.35) ease-out, transform var(--checboxAnimado-tiempo) cubic-bezier(0.22, 1, 0.36, 1), background calc(var(--checboxAnimado-tiempo) * 0.75) ease-in, box-shadow calc(var(--checboxAnimado-tiempo) * 0.85) ease-in;
             }
@@ -5100,7 +5111,7 @@ class Giovanni {
               opacity: 1;
               transform: translateY(0) rotate(0deg) scale(1);
               border-color: transparent;
-              background: linear-gradient(90deg, var(--checboxAnimado-nucleo-borde), #ffffff, var(--checboxAnimado-nucleo-borde));
+              background: linear-gradient(90deg, var(--checboxAnimado-nucleo-borde), #9d9d9d, var(--checboxAnimado-nucleo-borde));
               box-shadow: 0 0 calc(18px * var(--checboxAnimado-sombra)) var(--checboxAnimado-nucleo), 0 0 calc(48px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.9), 0 0 calc(105px * var(--checboxAnimado-sombra)) rgba(var(--checboxAnimado-led-rgb), 0.55);
               transition: opacity calc(var(--checboxAnimado-tiempo) * 0.35) ease-out, transform var(--checboxAnimado-tiempo) cubic-bezier(0.22, 1, 0.36, 1), background calc(var(--checboxAnimado-tiempo) * 0.75) ease-in, box-shadow calc(var(--checboxAnimado-tiempo) * 0.85) ease-in;
             }
@@ -5406,7 +5417,7 @@ class Giovanni {
                     width: 6px;
                     height: 6px;
                     border-radius: 50%;
-                    background: #ffffff;
+                    background: #9d9d9d;
                     display: none;
                     transform: scale(0);
                     transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -5567,7 +5578,7 @@ class Giovanni {
                 }
                 .giopre-toggle.active .giopre-toggle-thumb {
                     transform: translateX(14px);
-                    background: #ffffff;
+                    background: #9d9d9d;
                 }
                 .giopre-toggle .giopre-label {
                     font-size: var(--giopre-font-size-label, 12px);
@@ -5698,7 +5709,7 @@ class Giovanni {
         fillBar.style.cssText = "position: absolute; left: 0; top: 0; height: 100%; background: var(--sliderfill); border-radius: 2px; width: 0%; pointer-events: none;";
 
         const thumb = document.createElement('div');
-        thumb.style.cssText = "position: absolute; top: 50%; transform: translate(-50%, -50%); width: 13px; height: 13px; border-radius: 50%; background: var(--backg); border: 2.5px solid #ffffff86; box-shadow: 0 1px 4px rgba(0,0,0,0.6); pointer-events: none; transition: transform 0.1s;";
+        thumb.style.cssText = "position: absolute; top: 50%; transform: translate(-50%, -50%); width: 13px; height: 13px; border-radius: 50%; background: var(--backg); border: 2.5px solid #9d9d9d86; box-shadow: 0 1px 4px rgba(0,0,0,0.6); pointer-events: none; transition: transform 0.1s;";
 
         trackBar.appendChild(fillBar);
         trackBar.appendChild(thumb);
